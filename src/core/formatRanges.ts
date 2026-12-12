@@ -22,12 +22,6 @@ export interface DocumentRequest {
  * so the offsets of the earlier ranges stay valid up to there.
  */
 export async function formatRanges(formatter: Formatter, request: DocumentRequest, ranges: readonly Utf16Range[]): Promise<FormatOutcome> {
-  const probe = await formatter.probe(request.signal);
-  if (probe.kind !== 'probed') return probe;
-  if (!probe.capabilities.rangeFormatting) {
-    return { kind: 'failed', failure: { kind: 'rangeUnsupported', version: probe.capabilities.version } };
-  }
-
   // Runs continue in the document's line endings, or a switch of them
   // would move every offset; the last switch perlier made applies at the end.
   const documentEol = detectEol(request.text);

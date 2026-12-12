@@ -16,12 +16,13 @@ const perlier = new CliFormatter({ executable, env: process.env }, 30_000);
 const format = (text: string) => perlier.format({ text, filePath: join(cwd, 'x.pl'), cwd });
 
 describe('perlier', { skip: !installed && `${executable} is not installed` }, () => {
-  it('formats stdin', async () => {
-    assert.deepEqual(await format('my $x={a=>1};\nprint  "ä😀" if $x;\n'), {
-      kind: 'formatted',
-      text: 'my $x = { a => 1 };\nprint "ä😀" if $x;\n',
-      messages: [],
-    });
+  // perlier's layout changes between versions; the contract does not.
+  it('formats stdin, keeping non-ASCII text', async () => {
+    const first = await format('my $x={a=>1};\nprint  "ä😀" if $x;\n');
+    assert.ok(first.kind === 'formatted');
+    assert.notEqual(first.text, 'my $x={a=>1};\nprint  "ä😀" if $x;\n');
+    assert.match(first.text, /ä😀/);
+    assert.deepEqual(await format(first.text), first);
   });
 
   it('refuses code that does not compile', async () => {

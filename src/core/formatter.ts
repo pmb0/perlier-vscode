@@ -1,9 +1,13 @@
 import type { Message } from './messages.ts';
 
-/** What a perlier install can do; versions before 1.2.0 lack ranges. */
+/** CLI options an editor needs that older perlier versions lack. */
+export const Feature = { stdin: '--stdin-filepath', ranges: '--range-start' } as const;
+export type Feature = (typeof Feature)[keyof typeof Feature];
+
+/** What a perlier install can do. */
 export interface Capabilities {
   readonly version: string;
-  readonly rangeFormatting: boolean;
+  readonly features: ReadonlySet<Feature>;
 }
 
 /** A range in Unicode code points: start inclusive, end exclusive. */
@@ -26,7 +30,7 @@ export type Failure =
   | { readonly kind: 'notFound'; readonly command: string }
   | { readonly kind: 'timedOut'; readonly timeoutMs: number }
   | { readonly kind: 'crashed'; readonly detail: string }
-  | { readonly kind: 'rangeUnsupported'; readonly version: string }
+  | { readonly kind: 'outdated'; readonly version: string; readonly missing: Feature }
   | { readonly kind: 'invalidText' };
 
 export type FormatOutcome =

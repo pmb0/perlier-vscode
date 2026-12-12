@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import type { Failure, FormatOutcome, ProbeOutcome } from '../core/formatter.ts';
+import { Feature, type Failure, type FormatOutcome, type ProbeOutcome } from '../core/formatter.ts';
 import { Severity, type Message } from '../core/messages.ts';
 import type { CommandOrigin } from '../core/resolveCommand.ts';
 
@@ -95,7 +95,7 @@ export class Reporter implements vscode.Disposable {
 
   #failed(failure: Failure, notify: boolean): void {
     const summary = describe(failure);
-    if (failure.kind === 'rangeUnsupported') {
+    if (failure.kind === 'outdated' && failure.missing === Feature.ranges) {
       this.#log.warn(summary);
       this.#problem(vscode.LanguageStatusSeverity.Warning, summary);
     } else {
@@ -131,8 +131,10 @@ function describe(failure: Failure): string {
       return `perlier took longer than ${failure.timeoutMs} ms. Raise perlier.timeout for big files.`;
     case 'crashed':
       return `perlier failed: ${failure.detail}`;
-    case 'rangeUnsupported':
-      return `Range formatting needs perlier 1.2.0 or later; this is ${failure.version}.`;
+    case 'outdated':
+      return failure.missing === Feature.ranges
+        ? `Range formatting needs perlier 1.2.0 or later; this is ${failure.version}.`
+        : `perlier ${failure.version} cannot format for editors (no ${failure.missing}). Update it with "cpanm Perlier".`;
     case 'invalidText':
       return 'The file holds an unpaired UTF-16 surrogate, which perlier cannot read.';
   }
@@ -140,7 +142,7 @@ function describe(failure: Failure): string {
 
 /** Failures the user must fix, as opposed to a file perlier cannot format. */
 function needsAction(failure: Failure): boolean {
-  return failure.kind === 'notFound' || failure.kind === 'timedOut' || failure.kind === 'rangeUnsupported';
+  return failure.kind === 'notFound' || failure.kind === 'timedOut' || failure.kind === 'outdated';
 }
 
 function baseName(fileName: string): string {

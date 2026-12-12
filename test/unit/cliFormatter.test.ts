@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { CliFormatter } from '../../src/core/cliFormatter.ts';
+import { Feature } from '../../src/core/formatter.ts';
 
 const fake = join(process.cwd(), 'test', 'fixtures', 'fake-perlier');
 const cwd = realpathSync(tmpdir());
@@ -78,10 +79,28 @@ describe('CliFormatter', () => {
 
   it('probes version and range support, and keeps the result', async () => {
     const cli = formatter({ env: { FAKE_PERLIER_RANGES: 'no' } });
-    const expected = { kind: 'probed', capabilities: { version: '9.9.9', rangeFormatting: false } };
+    const expected = { kind: 'probed', capabilities: { version: '9.9.9', features: new Set([Feature.stdin]) } };
     assert.deepEqual(await cli.probe(), expected);
     assert.deepEqual(await cli.probe(), expected);
-    assert.deepEqual(await formatter().probe(), { kind: 'probed', capabilities: { version: '9.9.9', rangeFormatting: true } });
+    assert.deepEqual(await formatter().probe(), {
+      kind: 'probed',
+      capabilities: { version: '9.9.9', features: new Set([Feature.stdin, Feature.ranges]) },
+    });
+  });
+
+  it('refuses to run a perlier that cannot read stdin', async () => {
+    assert.deepEqual(await format('1;', formatter({ env: { FAKE_PERLIER_STDIN: 'no' } })), {
+      kind: 'failed',
+      failure: { kind: 'outdated', version: '9.9.9', missing: Feature.stdin },
+    });
+  });
+
+  it('refuses a range when perlier cannot format ranges', async () => {
+    const cli = formatter({ env: { FAKE_PERLIER_RANGES: 'no' } });
+    assert.deepEqual(await cli.format({ text: '1;', filePath: 'x.pl', cwd, range: { start: 0, end: 1 } }), {
+      kind: 'failed',
+      failure: { kind: 'outdated', version: '9.9.9', missing: Feature.ranges },
+    });
   });
 
   it('probes again after a failure', async () => {

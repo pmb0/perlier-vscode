@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import type { CodePointRange, FormatOutcome, FormatRequest, Formatter, ProbeOutcome } from '../../src/core/formatter.ts';
+import { Feature, type CodePointRange, type FormatOutcome, type FormatRequest, type Formatter, type ProbeOutcome } from '../../src/core/formatter.ts';
 import { formatRanges } from '../../src/core/formatRanges.ts';
 
 /**
@@ -10,16 +10,14 @@ import { formatRanges } from '../../src/core/formatRanges.ts';
  */
 class LineFormatter implements Formatter {
   readonly ranges: CodePointRange[] = [];
-  readonly #rangeFormatting: boolean;
   readonly #eol: string | undefined;
 
-  constructor(options: { rangeFormatting?: boolean; eol?: string } = {}) {
-    this.#rangeFormatting = options.rangeFormatting ?? true;
+  constructor(options: { eol?: string } = {}) {
     this.#eol = options.eol;
   }
 
   probe(): Promise<ProbeOutcome> {
-    return Promise.resolve({ kind: 'probed', capabilities: { version: '1.2.0', rangeFormatting: this.#rangeFormatting } });
+    return Promise.resolve({ kind: 'probed', capabilities: { version: '1.2.0', features: new Set(Object.values(Feature)) } });
   }
 
   format(request: FormatRequest): Promise<FormatOutcome> {
@@ -88,10 +86,5 @@ describe('formatRanges', () => {
       { start: 12, end: 14 },
       { start: 0, end: 2 },
     ]);
-  });
-
-  it('refuses when perlier cannot format ranges', async () => {
-    const outcome = await formatRanges(new LineFormatter({ rangeFormatting: false }), request('a;\n'), [{ start: 0, end: 1 }]);
-    assert.deepEqual(outcome, { kind: 'failed', failure: { kind: 'rangeUnsupported', version: '1.2.0' } });
   });
 });

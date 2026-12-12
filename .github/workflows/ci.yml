@@ -34,7 +34,7 @@ jobs:
       - run: npm test
 
   perlier:
-    name: Contract with perlier from CPAN
+    name: Contract with perlier's main branch
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -46,7 +46,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: sudo apt-get install -y --no-install-recommends cpanminus
-      - run: cpanm --notest --quiet --local-lib-contained ~/perl5 Perlier
+      # perlier's main branch, so a change there that breaks the contract
+      # shows up here before it is released. (Perlier 1.1.0 on CPAN predates
+      # --stdin-filepath.)
+      - run: cpanm --notest --quiet --local-lib-contained ~/perl5 https://github.com/pmb0/perlier/archive/refs/heads/main.tar.gz
       - run: npm ci
       - run: npm test
         env:

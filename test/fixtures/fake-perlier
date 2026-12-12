@@ -6,7 +6,8 @@ if (args.includes('--version')) {
   process.exit(0);
 }
 if (args.includes('--help')) {
-  process.stdout.write(process.env.FAKE_PERLIER_RANGES === 'no' ? 'Usage: perlier\n' : 'Usage: perlier\n  --range-start <int>\n');
+  const options = { '--stdin-filepath': process.env.FAKE_PERLIER_STDIN, '--range-start': process.env.FAKE_PERLIER_RANGES };
+  for (const [option, setting] of Object.entries(options)) if (setting !== 'no') process.stdout.write(`  ${option}\n`);
   process.exit(0);
 }
 

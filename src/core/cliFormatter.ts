@@ -1,5 +1,5 @@
 import { homedir } from 'node:os';
-import type { Capabilities, Failure, FormatOutcome, FormatRequest, Formatter, ProbeOutcome } from './formatter.ts';
+import { Feature, type Capabilities, type Failure, type FormatOutcome, type FormatRequest, type Formatter, type ProbeOutcome } from './formatter.ts';
 import { parseMessages } from './messages.ts';
 import { runProcess, type ProcessResult } from './runProcess.ts';
 
@@ -34,10 +34,12 @@ export class CliFormatter implements Formatter {
     if (help.kind !== 'exited') return this.#abnormal(help);
     if (version.code !== 0) return failed({ kind: 'crashed', detail: version.stderr.trim() || `--version exited with ${version.code}` });
 
+    // perlier has no machine-readable capability list, but its help names
+    // every option; a version without --help prints the usage on stderr.
+    const usage = help.stdout.toString('utf8') + help.stderr;
     this.#capabilities = {
       version: version.stdout.toString('utf8').trim(),
-      // perlier has no machine-readable capability list; the help names every option.
-      rangeFormatting: help.stdout.toString('utf8').includes('--range-start'),
+      features: new Set(Object.values(Feature).filter((option) => usage.includes(option))),
     };
     return { kind: 'probed', capabilities: this.#capabilities };
   }
@@ -45,6 +47,12 @@ export class CliFormatter implements Formatter {
   async format(request: FormatRequest): Promise<FormatOutcome> {
     // UTF-8 cannot carry an unpaired surrogate: it would come back as U+FFFD.
     if (!request.text.isWellFormed()) return failed({ kind: 'invalidText' });
+    const probe = await this.probe(request.signal);
+    if (probe.kind !== 'probed') return probe;
+    const { version, features } = probe.capabilities;
+    if (!features.has(Feature.stdin)) return failed({ kind: 'outdated', version, missing: Feature.stdin });
+    if (request.range !== undefined && !features.has(Feature.ranges)) return failed({ kind: 'outdated', version, missing: Feature.ranges });
+
     const args = ['--stdin-filepath', request.filePath];
     if (request.range !== undefined) {
       args.push('--range-start', String(request.range.start), '--range-end', String(request.range.end));
