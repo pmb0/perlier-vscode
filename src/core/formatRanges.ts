@@ -37,7 +37,7 @@ export async function formatRanges(formatter: Formatter, request: DocumentReques
 
 async function formatOneByOne(formatter: Formatter, request: DocumentRequest, ranges: readonly Utf16Range[]): Promise<FormatOutcome> {
   // Runs continue in the document's line endings, or a switch of them
-  // would move every offset; the last switch perlier made applies at the end.
+  // would move every offset; a switch in perlier's output applies at the end.
   const documentEol = detectEol(request.text);
   let formattedEol = documentEol;
   let text = request.text;

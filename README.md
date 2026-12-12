@@ -27,10 +27,12 @@ The extension runs the first of these that exists:
 2. `local/bin/perlier` in the workspace folder (a Carton install),
 3. `perlier` on `PATH`.
 
-perlier runs in the workspace folder and reads the configuration for the
-file being formatted: `.perlierrc`, `.prettierrc`, `.editorconfig`, and the
-ignore files `.perlierignore` and `.gitignore`. Editor settings such as the
-tab size do not change the result.
+perlier runs in the workspace folder. Its one option is the line width:
+`max_line_length` from the `.editorconfig` for the file, or the environment
+variable `PERLIER_PRINT_WIDTH`, else 80. It skips files listed in
+`.perlierignore` and `.gitignore`. Editor settings such as the tab size do
+not change the result: perlier indents with two spaces, and keeps the line
+endings a file has.
 
 ## Format only what you changed
 

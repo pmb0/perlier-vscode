@@ -6,7 +6,7 @@ import { formatRanges } from '../../src/core/formatRanges.ts';
 /**
  * Formats like perlier's range mode: every statement (here: line) that
  * touches the range has its runs of spaces collapsed; with `eol`, every
- * line ending is switched, as perlier's --end-of-line does.
+ * line ending is switched, which perlier does not do, but might again.
  */
 class LineFormatter implements Formatter {
   readonly runs: (readonly CodePointRange[])[] = [];

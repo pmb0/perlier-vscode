@@ -10,11 +10,12 @@ export interface FormattingPlan {
 }
 
 /**
- * perlier applies its --end-of-line setting, the editor keeps one line
- * ending per document: diff in the document's line endings, then switch
- * the document's line endings with a separate edit, instead of reporting
- * every line as changed. VS Code may drop that edit when it formats a
- * document without an editor; the text is right all the same.
+ * The editor keeps one line ending per document, and perlier keeps a
+ * file's line endings (in a mixed file, the first line's). Should its
+ * output still end lines otherwise, diff in the document's line endings
+ * and switch them with a separate edit, instead of reporting every line
+ * as changed. VS Code may drop that edit when it formats a document
+ * without an editor; the text is right all the same.
  */
 export function planFormatting(documentText: string, documentEol: Eol, formatted: string): FormattingPlan {
   const formattedEol = detectEol(formatted);
