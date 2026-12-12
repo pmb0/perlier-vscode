@@ -7,9 +7,8 @@ you why.
 
 ## Install
 
-1. Install perlier, a version newer than 1.1.0 (the first to read from
-   stdin): `cpanm Perlier`, or add it to your project's `cpanfile` and run
-   `carton install`.
+1. Install perlier 1.2.0 or newer: `cpanm Perlier`, or add it to your
+   project's `cpanfile` and run `carton install`.
 2. Install this extension.
 3. Make it the formatter for Perl in your settings:
 

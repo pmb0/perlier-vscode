@@ -134,7 +134,7 @@ function describe(failure: Failure): string {
     case 'outdated':
       return failure.missing === Feature.ranges
         ? `Range formatting needs perlier 1.2.0 or later; this is ${failure.version}.`
-        : `perlier ${failure.version} cannot format for editors (no ${failure.missing}). Update it with "cpanm Perlier".`;
+        : `Editors need perlier 1.2.0 or later; this is ${failure.version}. Update it with "cpanm Perlier".`;
     case 'invalidText':
       return 'The file holds an unpaired UTF-16 surrogate, which perlier cannot read.';
   }
