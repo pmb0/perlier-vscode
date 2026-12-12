@@ -1,0 +1,95 @@
+{
+  "name": "perlier",
+  "displayName": "perlier",
+  "description": "Format Perl with perlier, an opinionated formatter in the spirit of Prettier.",
+  "version": "0.1.0",
+  "publisher": "perlier",
+  "license": "Artistic-1.0-Perl OR GPL-1.0-or-later",
+  "icon": "images/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pmb0/perlier-vscode.git"
+  },
+  "bugs": {
+    "url": "https://github.com/pmb0/perlier-vscode/issues"
+  },
+  "homepage": "https://github.com/pmb0/perlier-vscode#readme",
+  "categories": [
+    "Formatters"
+  ],
+  "keywords": [
+    "perl",
+    "formatter",
+    "prettier",
+    "perltidy"
+  ],
+  "engines": {
+    "vscode": "^1.90.0",
+    "node": ">=26"
+  },
+  "extensionKind": [
+    "workspace"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onLanguage:perl"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "perlier compiles the code to prove its changes, which runs the code's BEGIN blocks and use statements."
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "perlier reads files and configuration from disk."
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "perlier.showOutput",
+        "title": "Show Output",
+        "category": "perlier"
+      },
+      {
+        "command": "perlier.restart",
+        "title": "Find perlier Again",
+        "category": "perlier"
+      }
+    ],
+    "configuration": {
+      "title": "perlier",
+      "properties": {
+        "perlier.path": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "markdownDescription": "The perlier executable. A bare name is looked up on `PATH`; a relative path starts at the workspace folder. When empty, `local/bin/perlier` (a Carton install) is used if the workspace has one, else `perlier` on `PATH`."
+        },
+        "perlier.timeout": {
+          "type": "integer",
+          "default": 10000,
+          "minimum": 1000,
+          "scope": "resource",
+          "markdownDescription": "How long perlier may take for one file, in milliseconds. Proving the change of a big file can take a few seconds."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "check": "tsc -p tsconfig.json",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test 'test/unit/*.test.ts'",
+    "vscode:prepublish": "node -e \"require('fs').rmSync('out', { recursive: true, force: true })\" && npm run build",
+    "package": "vsce package",
+    "publish:marketplace": "vsce publish",
+    "publish:open-vsx": "ovsx publish"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "@types/vscode": "1.90.0",
+    "@vscode/vsce": "4.1.1",
+    "ovsx": "1.5.0",
+    "typescript": "6.0.3"
+  }
+}

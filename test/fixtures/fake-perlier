@@ -1,0 +1,38 @@
+#!/usr/bin/env node
+// Stands in for perlier in the tests; what it does depends on its input.
+const args = process.argv.slice(2);
+if (args.includes('--version')) {
+  process.stdout.write('9.9.9\n');
+  process.exit(0);
+}
+if (args.includes('--help')) {
+  process.stdout.write(process.env.FAKE_PERLIER_RANGES === 'no' ? 'Usage: perlier\n' : 'Usage: perlier\n  --range-start <int>\n');
+  process.exit(0);
+}
+
+const chunks = [];
+process.stdin.on('data', (chunk) => chunks.push(chunk));
+process.stdin.on('end', () => {
+  const input = Buffer.concat(chunks).toString('utf8');
+  if (input.includes('HANG')) {
+    setInterval(() => {}, 1000);
+  } else if (input.includes('FORK')) {
+    // Exits, but leaves a descendant holding stdout open.
+    require('node:child_process').spawn('sleep', ['30'], { stdio: ['ignore', 'inherit', 'inherit'] });
+    process.exit(0);
+  } else if (input.includes('REFUSE')) {
+    process.stderr.write('[error] x.pl: refused: cannot prove it\nB::Deparse said no\n');
+    process.stdout.write(input);
+    process.exit(2);
+  } else if (input.includes('CRASH')) {
+    process.stderr.write("Can't locate Perlier.pm in @INC\n");
+    process.exit(255);
+  } else if (input.includes('NOT_UTF8')) {
+    process.stdout.write(Buffer.from([0xff, 0xfe]));
+  } else if (input.includes('ARGS')) {
+    process.stdout.write(JSON.stringify({ args, cwd: process.cwd() }));
+  } else {
+    process.stderr.write(input.includes('WARN') ? '[warn] x.pl:1: left as written\n' : '');
+    process.stdout.write(input.replace(/ {2,}/g, ' '));
+  }
+});

@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import { realpathSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, it } from 'node:test';
+import { CliFormatter } from '../../src/core/cliFormatter.ts';
+
+const fake = join(process.cwd(), 'test', 'fixtures', 'fake-perlier');
+const cwd = realpathSync(tmpdir());
+
+function formatter(options: { executable?: string; timeoutMs?: number; env?: NodeJS.ProcessEnv } = {}): CliFormatter {
+  return new CliFormatter({ executable: options.executable ?? fake, env: { ...process.env, ...options.env } }, options.timeoutMs ?? 5000);
+}
+
+const format = (text: string, cli = formatter()) => cli.format({ text, filePath: join(cwd, 'x.pl'), cwd });
+
+describe('CliFormatter', () => {
+  it('returns the formatted text with its messages', async () => {
+    assert.deepEqual(await format('my  $x =  "ä😀";  # WARN\n'), {
+      kind: 'formatted',
+      text: 'my $x = "ä😀"; # WARN\n',
+      messages: [{ severity: 'warn', text: 'x.pl:1: left as written' }],
+    });
+  });
+
+  it('passes the file path, the range and the folder', async () => {
+    const cli = formatter();
+    const outcome = await cli.format({ text: 'ARGS', filePath: '/p/x.pl', cwd, range: { start: 1, end: 4 } });
+    assert.ok(outcome.kind === 'formatted');
+    assert.deepEqual(JSON.parse(outcome.text), {
+      args: ['--stdin-filepath', '/p/x.pl', '--range-start', '1', '--range-end', '4'],
+      cwd,
+    });
+  });
+
+  it('reports a refusal with its messages and never its output', async () => {
+    assert.deepEqual(await format('REFUSE'), {
+      kind: 'refused',
+      messages: [{ severity: 'error', text: 'x.pl: refused: cannot prove it\nB::Deparse said no' }],
+    });
+  });
+
+  it('reports other exit codes as a crash', async () => {
+    assert.deepEqual(await format('CRASH'), { kind: 'failed', failure: { kind: 'crashed', detail: "Can't locate Perlier.pm in @INC" } });
+  });
+
+  it('rejects output that is not UTF-8', async () => {
+    assert.deepEqual(await format('NOT_UTF8'), { kind: 'failed', failure: { kind: 'crashed', detail: 'perlier wrote output that is not UTF-8' } });
+  });
+
+  it('reports a missing executable', async () => {
+    assert.deepEqual(await format('1;', formatter({ executable: '/nonexistent/perlier' })), {
+      kind: 'failed',
+      failure: { kind: 'notFound', command: '/nonexistent/perlier' },
+    });
+  });
+
+  it('stops a run that takes too long', async () => {
+    assert.deepEqual(await format('HANG', formatter({ timeoutMs: 300 })), { kind: 'failed', failure: { kind: 'timedOut', timeoutMs: 300 } });
+  });
+
+  it('stops a run whose descendant keeps the output open', async () => {
+    const started = Date.now();
+    assert.deepEqual(await format('FORK', formatter({ timeoutMs: 300 })), { kind: 'failed', failure: { kind: 'timedOut', timeoutMs: 300 } });
+    assert.ok(Date.now() - started < 2000);
+  });
+
+  it('refuses text that UTF-8 cannot carry', async () => {
+    assert.deepEqual(await format('"\ud800";'), { kind: 'failed', failure: { kind: 'invalidText' } });
+  });
+
+  it('stops a run when cancelled', async () => {
+    const abort = new AbortController();
+    const outcome = formatter().format({ text: 'HANG', filePath: 'x.pl', cwd, signal: abort.signal });
+    setTimeout(() => abort.abort(), 100);
+    assert.deepEqual(await outcome, { kind: 'cancelled' });
+  });
+
+  it('probes version and range support, and keeps the result', async () => {
+    const cli = formatter({ env: { FAKE_PERLIER_RANGES: 'no' } });
+    const expected = { kind: 'probed', capabilities: { version: '9.9.9', rangeFormatting: false } };
+    assert.deepEqual(await cli.probe(), expected);
+    assert.deepEqual(await cli.probe(), expected);
+    assert.deepEqual(await formatter().probe(), { kind: 'probed', capabilities: { version: '9.9.9', rangeFormatting: true } });
+  });
+
+  it('probes again after a failure', async () => {
+    const outcome = await formatter({ executable: '/nonexistent/perlier' }).probe();
+    assert.deepEqual(outcome, { kind: 'failed', failure: { kind: 'notFound', command: '/nonexistent/perlier' } });
+  });
+});
