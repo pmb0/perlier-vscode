@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { Feature, type Capabilities, type Failure, type FormatOutcome, type FormatRequest, type Formatter, type ProbeOutcome } from './formatter.ts';
 import { parseMessages } from './messages.ts';
@@ -58,6 +59,9 @@ export class CliFormatter implements Formatter {
   async format(request: FormatRequest): Promise<FormatOutcome> {
     // UTF-8 cannot carry an unpaired surrogate: it would come back as U+FFFD.
     if (!request.text.isWellFormed()) return failed({ kind: 'invalidText' });
+    // A missing working folder makes spawn fail with ENOENT, which would
+    // read as a missing perlier: a file whose folder was deleted while open.
+    if (!existsSync(request.cwd)) return failed({ kind: 'crashed', detail: `the folder ${request.cwd} does not exist` });
     const probe = await this.probe(request.signal);
     if (probe.kind !== 'probed') return probe;
     const { version, features } = probe.capabilities;

@@ -59,8 +59,7 @@ export class Reporter implements vscode.Disposable {
           if (message.severity === Severity.warn) this.#log.warn(message.text);
           else this.#log.info(message.text);
         }
-        // perlier warns about parts it left as written, and about files it
-        // no longer reads; the status says which, without a notification.
+        // The status shows what perlier warned about, without a notification.
         const warning = outcome.messages.find((message) => message.severity === Severity.warn);
         if (warning !== undefined) {
           this.#problem(vscode.LanguageStatusSeverity.Warning, warning.text.split('\n', 1)[0] ?? warning.text);

@@ -49,6 +49,13 @@ describe('CliFormatter', () => {
     assert.deepEqual(await format('NOT_UTF8'), { kind: 'failed', failure: { kind: 'crashed', detail: 'perlier wrote output that is not UTF-8' } });
   });
 
+  it('tells a missing folder from a missing perlier', async () => {
+    assert.deepEqual(await formatter().format({ text: '1;', filePath: '/gone/x.pl', cwd: '/gone' }), {
+      kind: 'failed',
+      failure: { kind: 'crashed', detail: 'the folder /gone does not exist' },
+    });
+  });
+
   it('reports a missing executable', async () => {
     assert.deepEqual(await format('1;', formatter({ executable: '/nonexistent/perlier' })), {
       kind: 'failed',
