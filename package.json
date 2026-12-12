@@ -86,7 +86,7 @@
     "publish:open-vsx": "ovsx publish"
   },
   "devDependencies": {
-    "@types/node": "22.20.8",
+    "@types/node": "26.6.11",
     "@types/vscode": "1.90.0",
     "@vscode/vsce": "4.1.1",
     "ovsx": "1.5.0",
