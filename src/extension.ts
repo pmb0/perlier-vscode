@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { registerFormatCommands } from './vscode/commands.ts';
 import { Formatters } from './vscode/formatters.ts';
 import { PerlierFormattingProvider } from './vscode/provider.ts';
 import { Reporter, SHOW_OUTPUT_COMMAND } from './vscode/reporter.ts';
@@ -33,6 +34,7 @@ export function activate(context: vscode.ExtensionContext): void {
     reporter,
     vscode.languages.registerDocumentFormattingEditProvider(selector, provider),
     vscode.languages.registerDocumentRangeFormattingEditProvider(selector, provider),
+    registerFormatCommands(provider, reporter, selector),
     vscode.commands.registerCommand(SHOW_OUTPUT_COMMAND, () => reporter.showOutput()),
     vscode.commands.registerCommand('perlier.restart', restart),
     vscode.window.onDidChangeActiveTextEditor(showStatusOf),

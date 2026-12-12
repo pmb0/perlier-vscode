@@ -50,7 +50,9 @@ export class Reporter implements vscode.Disposable {
     }
   }
 
-  formatted(outcome: FormatOutcome, fileName: string): void {
+  /** `durationMs` goes to the log, to tell whether perlier's start-up is worth a server. */
+  formatted(outcome: FormatOutcome, fileName: string, durationMs: number): void {
+    this.#log.info(`${fileName}: ${outcome.kind} after ${Math.round(durationMs)} ms`);
     switch (outcome.kind) {
       case 'formatted':
         for (const message of outcome.messages) {
@@ -70,7 +72,6 @@ export class Reporter implements vscode.Disposable {
         this.#failed(outcome.failure, true);
         return;
       case 'cancelled':
-        this.#log.debug(`formatting ${fileName} was cancelled`);
         return;
     }
   }

@@ -47,6 +47,16 @@
   "contributes": {
     "commands": [
       {
+        "command": "perlier.formatDocument",
+        "title": "Format Document",
+        "category": "perlier"
+      },
+      {
+        "command": "perlier.formatSelection",
+        "title": "Format Selection",
+        "category": "perlier"
+      },
+      {
         "command": "perlier.showOutput",
         "title": "Show Output",
         "category": "perlier"
@@ -74,6 +84,18 @@
           "markdownDescription": "How long perlier may take for one file, in milliseconds. Proving the change of a big file can take a few seconds."
         }
       }
+    },
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "perlier.formatDocument",
+          "when": "editorLangId == perl && resourceScheme == file"
+        },
+        {
+          "command": "perlier.formatSelection",
+          "when": "editorLangId == perl && resourceScheme == file"
+        }
+      ]
     }
   },
   "scripts": {

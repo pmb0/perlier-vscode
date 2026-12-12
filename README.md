@@ -43,6 +43,15 @@ With perlier 1.2.0 or later, the extension also formats a selection, and with
 only the lines you changed, as source control sees them. perlier widens each
 range to whole statements.
 
+## Commands
+
+| Command                      | What it does                                                    |
+| ---------------------------- | --------------------------------------------------------------- |
+| **perlier: Format Document**  | Formats the file with perlier, whatever the default formatter. |
+| **perlier: Format Selection** | Formats the statements the selections touch; an empty selection stands for its line. |
+| **perlier: Show Output**      | Shows perlier's messages, and how long each run took, refused or not. |
+| **perlier: Find perlier Again** | Looks for perlier again, e.g. after an upgrade.               |
+
 ## Settings
 
 | Setting           | Default | Description                                                   |

@@ -19,24 +19,26 @@ export class PerlierFormattingProvider implements vscode.DocumentFormattingEditP
   }
 
   provideDocumentFormattingEdits(document: vscode.TextDocument, _options: vscode.FormattingOptions, token: vscode.CancellationToken): Promise<vscode.TextEdit[]> {
-    return this.#edits(document, undefined, token);
+    return this.edits(document, undefined, token);
   }
 
   provideDocumentRangeFormattingEdits(document: vscode.TextDocument, range: vscode.Range, _options: vscode.FormattingOptions, token: vscode.CancellationToken): Promise<vscode.TextEdit[]> {
-    return this.#edits(document, [range], token);
+    return this.edits(document, [range], token);
   }
 
   provideDocumentRangesFormattingEdits(document: vscode.TextDocument, ranges: vscode.Range[], _options: vscode.FormattingOptions, token: vscode.CancellationToken): Promise<vscode.TextEdit[]> {
-    return this.#edits(document, ranges, token);
+    return this.edits(document, ranges, token);
   }
 
-  async #edits(document: vscode.TextDocument, ranges: readonly vscode.Range[] | undefined, token: vscode.CancellationToken): Promise<vscode.TextEdit[]> {
+  /** The edits that format the document, or the statements the ranges touch; none on any failure. */
+  async edits(document: vscode.TextDocument, ranges: readonly vscode.Range[] | undefined, token: vscode.CancellationToken): Promise<vscode.TextEdit[]> {
     const abort = new AbortController();
     const cancellation = token.onCancellationRequested(() => abort.abort());
     this.#reporter.busy(true);
     try {
       const { formatter, cwd } = this.#formatters.forDocument(document);
       const version = document.version;
+      const started = performance.now();
       const request = { text: document.getText(), filePath: document.uri.fsPath, cwd, signal: abort.signal };
       const outcome =
         ranges === undefined
@@ -46,7 +48,7 @@ export class PerlierFormattingProvider implements vscode.DocumentFormattingEditP
               request,
               ranges.map((range) => ({ start: document.offsetAt(range.start), end: document.offsetAt(range.end) })),
             );
-      this.#reporter.formatted(outcome, document.fileName);
+      this.#reporter.formatted(outcome, document.fileName, performance.now() - started);
       if (outcome.kind !== 'formatted' || token.isCancellationRequested || document.version !== version) return [];
 
       const plan = planFormatting(request.text, document.eol === vscode.EndOfLine.CRLF ? Eol.crlf : Eol.lf, outcome.text);
