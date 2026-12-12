@@ -95,7 +95,7 @@ export class Reporter implements vscode.Disposable {
 
   #failed(failure: Failure, notify: boolean): void {
     const summary = describe(failure);
-    if (failure.kind === 'outdated' && failure.missing === Feature.ranges) {
+    if (failure.kind === 'outdated' && failure.missing !== Feature.stdin) {
       this.#log.warn(summary);
       this.#problem(vscode.LanguageStatusSeverity.Warning, summary);
     } else {
@@ -132,7 +132,7 @@ function describe(failure: Failure): string {
     case 'crashed':
       return `perlier failed: ${failure.detail}`;
     case 'outdated':
-      return failure.missing === Feature.ranges
+      return failure.missing !== Feature.stdin
         ? `Range formatting needs perlier 1.2.0 or later; this is ${failure.version}.`
         : `Editors need perlier 1.2.0 or later; this is ${failure.version}. Update it with "cpanm Perlier".`;
     case 'invalidText':

@@ -1,4 +1,4 @@
-import type { FormatOutcome, Formatter } from './formatter.ts';
+import { Feature, type CodePointRange, type FormatOutcome, type Formatter } from './formatter.ts';
 import type { Message } from './messages.ts';
 import { convertEol, detectEol } from './eol.ts';
 import { toCodePointOffset } from './offsets.ts';
@@ -17,11 +17,25 @@ export interface DocumentRequest {
 }
 
 /**
- * perlier takes one range per run, so the ranges run one after another,
- * the last first: a run changes nothing before the statements it touches,
- * so the offsets of the earlier ranges stay valid up to there.
+ * Formats the statements the ranges touch. A perlier that takes several
+ * ranges does so in one run; an older one runs once per range, the last
+ * first: a run changes nothing before the statements it touches, so the
+ * offsets of the earlier ranges stay valid up to there.
  */
 export async function formatRanges(formatter: Formatter, request: DocumentRequest, ranges: readonly Utf16Range[]): Promise<FormatOutcome> {
+  const merged = merge(ranges);
+  const [first, ...rest] = merged.map((range) => toCodePoints(request.text, range));
+  if (first === undefined) return { kind: 'formatted', text: request.text, messages: [] };
+
+  const probe = await formatter.probe(request.signal);
+  if (probe.kind !== 'probed') return probe;
+  if (rest.length === 0 || probe.capabilities.features.has(Feature.severalRanges)) {
+    return formatter.format({ ...request, ranges: [first, ...rest] });
+  }
+  return formatOneByOne(formatter, request, merged);
+}
+
+async function formatOneByOne(formatter: Formatter, request: DocumentRequest, ranges: readonly Utf16Range[]): Promise<FormatOutcome> {
   // Runs continue in the document's line endings, or a switch of them
   // would move every offset; the last switch perlier made applies at the end.
   const documentEol = detectEol(request.text);
@@ -29,17 +43,13 @@ export async function formatRanges(formatter: Formatter, request: DocumentReques
   let text = request.text;
   let unchangedBefore = text.length;
   const messages = new Map<string, Message>();
-  for (const range of merge(ranges).reverse()) {
+  for (const range of [...ranges].reverse()) {
     // A range reaching into what a later run reformatted ends where that
     // began: up to the range, that run reformatted a statement touching both.
     const end = Math.min(range.end, unchangedBefore);
     if (end < range.end && end <= range.start) continue;
 
-    const outcome = await formatter.format({
-      ...request,
-      text,
-      range: { start: toCodePointOffset(text, range.start), end: toCodePointOffset(text, end) },
-    });
+    const outcome = await formatter.format({ ...request, text, ranges: [toCodePoints(text, { start: range.start, end })] });
     if (outcome.kind !== 'formatted') return outcome;
     for (const message of outcome.messages) messages.set(message.text, message);
     formattedEol = detectEol(outcome.text) ?? formattedEol;
@@ -51,7 +61,11 @@ export async function formatRanges(formatter: Formatter, request: DocumentReques
   return { kind: 'formatted', text, messages: [...messages.values()] };
 }
 
-/** Sorted ranges, with overlapping and touching ones joined: the chaining above needs them apart. */
+function toCodePoints(text: string, range: Utf16Range): CodePointRange {
+  return { start: toCodePointOffset(text, range.start), end: toCodePointOffset(text, range.end) };
+}
+
+/** Sorted ranges, with overlapping and touching ones joined: running one by one needs them apart. */
 function merge(ranges: readonly Utf16Range[]): Utf16Range[] {
   const merged: { start: number; end: number }[] = [];
   for (const { start, end } of [...ranges].sort((a, b) => a.start - b.start)) {

@@ -6,8 +6,12 @@ if (args.includes('--version')) {
   process.exit(0);
 }
 if (args.includes('--help')) {
-  const options = { '--stdin-filepath': process.env.FAKE_PERLIER_STDIN, '--range-start': process.env.FAKE_PERLIER_RANGES };
-  for (const [option, setting] of Object.entries(options)) if (setting !== 'no') process.stdout.write(`  ${option}\n`);
+  const lines = {
+    '  --stdin-filepath <path>\n': process.env.FAKE_PERLIER_STDIN,
+    '  --range-start <int>\n': process.env.FAKE_PERLIER_RANGES,
+    '  --range-start and --range-end may be given\n    more than once, as pairs.\n': process.env.FAKE_PERLIER_SEVERAL_RANGES,
+  };
+  for (const [line, setting] of Object.entries(lines)) if (setting !== 'no') process.stdout.write(line);
   process.exit(0);
 }
 

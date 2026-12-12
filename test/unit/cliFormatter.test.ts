@@ -24,12 +24,12 @@ describe('CliFormatter', () => {
     });
   });
 
-  it('passes the file path, the range and the folder', async () => {
+  it('passes the file path, the ranges and the folder', async () => {
     const cli = formatter();
-    const outcome = await cli.format({ text: 'ARGS', filePath: '/p/x.pl', cwd, range: { start: 1, end: 4 } });
+    const outcome = await cli.format({ text: 'ARGS', filePath: '/p/x.pl', cwd, ranges: [{ start: 1, end: 4 }, { start: 6, end: 8 }] });
     assert.ok(outcome.kind === 'formatted');
     assert.deepEqual(JSON.parse(outcome.text), {
-      args: ['--stdin-filepath', '/p/x.pl', '--range-start', '1', '--range-end', '4'],
+      args: ['--stdin-filepath', '/p/x.pl', '--range-start', '1', '--range-end', '4', '--range-start', '6', '--range-end', '8'],
       cwd,
     });
   });
@@ -78,13 +78,13 @@ describe('CliFormatter', () => {
   });
 
   it('probes version and range support, and keeps the result', async () => {
-    const cli = formatter({ env: { FAKE_PERLIER_RANGES: 'no' } });
+    const cli = formatter({ env: { FAKE_PERLIER_RANGES: 'no', FAKE_PERLIER_SEVERAL_RANGES: 'no' } });
     const expected = { kind: 'probed', capabilities: { version: '9.9.9', features: new Set([Feature.stdin]) } };
     assert.deepEqual(await cli.probe(), expected);
     assert.deepEqual(await cli.probe(), expected);
     assert.deepEqual(await formatter().probe(), {
       kind: 'probed',
-      capabilities: { version: '9.9.9', features: new Set([Feature.stdin, Feature.ranges]) },
+      capabilities: { version: '9.9.9', features: new Set([Feature.stdin, Feature.ranges, Feature.severalRanges]) },
     });
   });
 
@@ -96,10 +96,19 @@ describe('CliFormatter', () => {
   });
 
   it('refuses a range when perlier cannot format ranges', async () => {
-    const cli = formatter({ env: { FAKE_PERLIER_RANGES: 'no' } });
-    assert.deepEqual(await cli.format({ text: '1;', filePath: 'x.pl', cwd, range: { start: 0, end: 1 } }), {
+    const cli = formatter({ env: { FAKE_PERLIER_RANGES: 'no', FAKE_PERLIER_SEVERAL_RANGES: 'no' } });
+    assert.deepEqual(await cli.format({ text: '1;', filePath: 'x.pl', cwd, ranges: [{ start: 0, end: 1 }] }), {
       kind: 'failed',
       failure: { kind: 'outdated', version: '9.9.9', missing: Feature.ranges },
+    });
+  });
+
+  it('refuses several ranges when perlier takes one only', async () => {
+    const cli = formatter({ env: { FAKE_PERLIER_SEVERAL_RANGES: 'no' } });
+    const ranges = [{ start: 0, end: 1 }, { start: 2, end: 3 }] as const;
+    assert.deepEqual(await cli.format({ text: '1;', filePath: 'x.pl', cwd, ranges }), {
+      kind: 'failed',
+      failure: { kind: 'outdated', version: '9.9.9', missing: Feature.severalRanges },
     });
   });
 

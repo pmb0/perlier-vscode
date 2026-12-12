@@ -1,7 +1,7 @@
 import type { Message } from './messages.ts';
 
-/** CLI options an editor needs that older perlier versions lack. */
-export const Feature = { stdin: '--stdin-filepath', ranges: '--range-start' } as const;
+/** What an editor needs from perlier and older versions lack. */
+export const Feature = { stdin: 'stdin', ranges: 'ranges', severalRanges: 'severalRanges' } as const;
 export type Feature = (typeof Feature)[keyof typeof Feature];
 
 /** What a perlier install can do. */
@@ -22,7 +22,8 @@ export interface FormatRequest {
   readonly filePath: string;
   /** Where perlier runs: the workspace folder, so relative paths resolve as on the command line. */
   readonly cwd: string;
-  readonly range?: CodePointRange;
+  /** Formats only the statements these touch; without, the whole file. */
+  readonly ranges?: readonly [CodePointRange, ...CodePointRange[]];
   readonly signal?: AbortSignal;
 }
 

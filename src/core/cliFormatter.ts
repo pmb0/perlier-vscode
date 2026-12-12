@@ -11,6 +11,17 @@ export interface PerlierCommand {
 
 const ExitCode = { formatted: 0, refused: 2 } as const;
 
+/** What perlier's help says when it has a feature, with runs of whitespace as one space. */
+const evidence: Record<Feature, string> = {
+  stdin: '--stdin-filepath',
+  ranges: '--range-start',
+  severalRanges: '--range-end may be given more than once',
+};
+
+function normalize(text: string): string {
+  return text.replace(/\s+/g, ' ');
+}
+
 const utf8 = new TextDecoder('utf-8', { fatal: true });
 
 /** Starts one perlier process per call. */
@@ -39,7 +50,7 @@ export class CliFormatter implements Formatter {
     const usage = help.stdout.toString('utf8') + help.stderr;
     this.#capabilities = {
       version: version.stdout.toString('utf8').trim(),
-      features: new Set(Object.values(Feature).filter((option) => usage.includes(option))),
+      features: new Set(Object.values(Feature).filter((feature) => normalize(usage).includes(evidence[feature]))),
     };
     return { kind: 'probed', capabilities: this.#capabilities };
   }
@@ -51,12 +62,12 @@ export class CliFormatter implements Formatter {
     if (probe.kind !== 'probed') return probe;
     const { version, features } = probe.capabilities;
     if (!features.has(Feature.stdin)) return failed({ kind: 'outdated', version, missing: Feature.stdin });
-    if (request.range !== undefined && !features.has(Feature.ranges)) return failed({ kind: 'outdated', version, missing: Feature.ranges });
+    const ranges = request.ranges ?? [];
+    if (ranges.length > 0 && !features.has(Feature.ranges)) return failed({ kind: 'outdated', version, missing: Feature.ranges });
+    if (ranges.length > 1 && !features.has(Feature.severalRanges)) return failed({ kind: 'outdated', version, missing: Feature.severalRanges });
 
     const args = ['--stdin-filepath', request.filePath];
-    if (request.range !== undefined) {
-      args.push('--range-start', String(request.range.start), '--range-end', String(request.range.end));
-    }
+    for (const { start, end } of ranges) args.push('--range-start', String(start), '--range-end', String(end));
     const result = await this.#run(args, request.cwd, request.signal, request.text);
     if (result.kind !== 'exited') return this.#abnormal(result);
 

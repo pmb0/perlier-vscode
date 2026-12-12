@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { CliFormatter } from '../../src/core/cliFormatter.ts';
+import { Feature } from '../../src/core/formatter.ts';
 
 // Checks the CLI contract against a real perlier: the one in $PERLIER, else
 // the one on PATH. Skipped where there is none, unless $PERLIER names one.
@@ -35,5 +36,18 @@ describe('perlier', { skip: !installed && `${executable} is not installed` }, ()
     const outcome = await perlier.probe();
     assert.ok(outcome.kind === 'probed');
     assert.match(outcome.capabilities.version, /^\d+\.\d+\.\d+/);
+  });
+
+  it('formats only the statements the ranges touch', async (t) => {
+    const probe = await perlier.probe();
+    assert.ok(probe.kind === 'probed');
+    if (!probe.capabilities.features.has(Feature.severalRanges)) return t.skip('this perlier takes no several ranges');
+
+    const text = 'my $a=1;\nmy $b=2;\nmy $c=3;\n';
+    const outcome = await perlier.format({ text, filePath: join(cwd, 'x.pl'), cwd, ranges: [{ start: 9, end: 12 }, { start: 25, end: 26 }] });
+    assert.ok(outcome.kind === 'formatted');
+    const [first, ...rest] = outcome.text.split('\n');
+    assert.equal(first, 'my $a=1;');
+    assert.notDeepEqual(rest, ['my $b=2;', 'my $c=3;', '']);
   });
 });
